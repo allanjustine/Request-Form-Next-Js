@@ -575,6 +575,7 @@ const CreatePurchaseOrder = (props: Props) => {
                             <input
                               id={`quantity-${index}`}
                               type="number"
+                              step="any"
                               value={item.quantity}
                               onChange={(e) =>
                                 handleInputChange(
@@ -586,7 +587,7 @@ const CreatePurchaseOrder = (props: Props) => {
                               onKeyDown={(e) => {
                                 // Prevent non-digit input
                                 if (
-                                  !/[0-9]/.test(e.key) &&
+                                  !/[0-9.]/.test(e.key) &&
                                   e.key !== "Backspace" &&
                                   e.key !== "Tab"
                                 ) {

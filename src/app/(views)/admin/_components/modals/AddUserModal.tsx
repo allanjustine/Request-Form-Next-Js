@@ -11,7 +11,7 @@ type UserCredentials = z.infer<typeof schema>;
 const schema = z
   .object({
     email: z.string().email(),
-    password: z.string().min(5).max(20),
+    password: z.string().min(8).max(20),
     userName: z.string().min(5).max(20),
     firstName: z.string().min(2).max(30),
     lastName: z.string().min(2).max(30),
@@ -19,8 +19,7 @@ const schema = z
       message: "Contact number must be 11 digits",
     }),
     branchCode: z.string().nonempty(),
-    confirmPassword: z.string().min(5).max(20),
-    role: z.string().nonempty(),
+    confirmPassword: z.string().min(8).max(20),
     position: z.string().nonempty(),
     branch: z.string().nonempty(),
     employee_id: z.string().min(2).max(30),
@@ -29,11 +28,6 @@ const schema = z
     message: "Passwords do not match",
     path: ["confirmPassword"],
   });
-const positionOptions = [
-  { label: "Approver", value: "approver" },
-  { label: "User", value: "User" },
-  { label: "Admin", value: "Admin" },
-];
 
 const AddUserModal = ({
   modalIsOpen,
@@ -63,6 +57,7 @@ const AddUserModal = ({
     reset,
     handleSubmit,
     setValue,
+    setError,
     formState: { errors },
   } = useForm<UserCredentials>({
     resolver: zodResolver(schema),
@@ -120,42 +115,71 @@ const AddUserModal = ({
       setValue("branch", "Honda Des, Inc.");
     }
   };
-  const capitalizeWords = (str: string) => {
-    return str.replace(
-      /\b\w+/g,
-      (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
-    );
-  };
-  // Check form state details
-
   const submitData = async (data: UserCredentials) => {
     try {
       setLoading(true);
-      const response = await api.post(`/register`, {
+      const response = await api.post("/admin/users", {
         email: data.email,
         password: data.password,
+        password_confirmation: data.confirmPassword,
         userName: data.userName,
         firstName: data.firstName,
         lastName: data.lastName,
         contact: data.contact,
         branch_code: data.branchCode,
-        confirmPassword: data.password,
         position: data.position,
-        role: data.role,
-        branch: data.branch,
         employee_id: data.employee_id,
       });
 
-      if (response.data.status) {
+      if (response.status === 201 && response.data.status === true) {
         openCompleteModal();
         refreshData();
         reset();
-      } else {
-        alert("Registration failed. Please check your details and try again.");
+        return;
       }
-    } catch (error) {
-      console.error("Registration Error:", error);
-      alert("An error occurred during the registration process.");
+
+      alert("The server returned an unexpected response.");
+    } catch (error: any) {
+      console.error("Add User Error:", error);
+
+      const status = error.response?.status;
+      const responseData = error.response?.data;
+
+      if (status === 422 && responseData?.errors) {
+        const validationErrors = responseData.errors as Record<string, string[]>;
+
+        for (const [field, messages] of Object.entries(validationErrors)) {
+          const frontendField =
+            field === "branch_code"
+              ? "branchCode"
+              : field === "password_confirmation"
+                ? "confirmPassword"
+                : field;
+
+          setError(frontendField as keyof UserCredentials, {
+            type: "server",
+            message: messages[0],
+          });
+        }
+
+        alert("Please correct the highlighted fields.");
+        return;
+      }
+
+      if (status === 401) {
+        alert("Your session has expired. Please sign in again.");
+        return;
+      }
+
+      if (status === 403) {
+        alert("You are not authorized to create user accounts.");
+        return;
+      }
+
+      alert(
+        responseData?.message ??
+          "An unexpected error occurred while creating the account.",
+      );
     } finally {
       setLoading(false);
     }
@@ -374,33 +398,13 @@ const AddUserModal = ({
                     <label className="block text-sm font-medium text-gray-700">
                       Role
                     </label>
-                    <Controller
-                      name="role"
-                      control={control}
-                      render={({ field }) => (
-                        <select
-                          {...field}
-                          className="w-full mt-2 bg-base-100 select select-bordered"
-                        >
-                          <option value="" hidden>
-                            Select Role
-                          </option>
-                          <option value="" disabled>
-                            Select Role
-                          </option>
-                          {positionOptions.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      )}
+
+                    <input
+                      type="text"
+                      value="User"
+                      readOnly
+                      className="w-full mt-2 bg-base-200 input input-bordered"
                     />
-                    {errors.role && (
-                      <span className="text-xs text-red-500">
-                        {errors.role.message}
-                      </span>
-                    )}
                   </div>
 
                   {/* Position */}

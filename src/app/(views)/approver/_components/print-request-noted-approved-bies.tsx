@@ -1,3 +1,4 @@
+import { formatDate2 } from "@/components/formatDate";
 import Storage from "@/utils/storage";
 import Image from "next/image";
 
@@ -53,6 +54,9 @@ export default function PrintRequestNotedApprovedBies({ printData }: any) {
                     <p className="text-xs font-light text-center">
                       {approver.position}
                     </p>
+                    <p className="font-light text-center" style={{ fontSize: "10px", lineHeight: 1.2 }}>
+                      {formatDate2(approver.updated_at)}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -82,6 +86,9 @@ export default function PrintRequestNotedApprovedBies({ printData }: any) {
                   </p>
                   <p className="text-xs font-light text-center">
                     {approver.position}
+                  </p>
+                  <p className="font-light text-center" style={{ fontSize: "10px", lineHeight: 1.2 }}>
+                    {formatDate2(approver.updated_at)}
                   </p>
                 </div>
               ))}
